@@ -1,0 +1,135 @@
+name: Test APK
+
+# Fork only, not part of the PR: an installable APK of this branch, as a
+# download on the run. Its own app id and name, so it installs next to the
+# real app. Publishes nothing.
+on:
+  push:
+    branches: [test-apk]
+  workflow_dispatch:
+
+concurrency:
+  group: test-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Free runner disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: false
+          tool-cache: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - id: fv   # the Flutter version: pinned in .flutter-version, bumped by the weekly dependency PR
+        shell: bash
+        run: echo "v=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fv.outputs.v }}
+          channel: "stable"
+          cache: true
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/settings.gradle', 'android/app/build.gradle', 'pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: Cache libaom (Android)
+        id: aomcache
+        uses: actions/cache@v4
+        with:
+          path: third_party/aom-android
+          key: aom-android-v3.12.1-arm64-1
+      - name: Build libaom for Android
+        if: steps.aomcache.outputs.cache-hit != 'true'
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/aom.tgz "https://raw.githubusercontent.com/jade-on-mesh/meshcore-open-tak/deps-cache/aom-v3.12.1.tar.gz"
+          echo "76558ad5918820d66fa78460d9957e5bbf7cf9eef1a5421b5ba5e616f200d76e  /tmp/aom.tgz" | sha256sum -c
+          tar xzf /tmp/aom.tgz -C /tmp
+          NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          echo "Using NDK: $NDK"
+          cmake -S /tmp/aom -B /tmp/aom-build \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DENABLE_DOCS=0 -DENABLE_EXAMPLES=0 -DENABLE_TESTS=0 -DENABLE_TESTDATA=0 \
+            -DENABLE_TOOLS=0 -DCONFIG_AV1_HIGHBITDEPTH=0 -DCONFIG_WEBM_IO=0
+          cmake --build /tmp/aom-build -j"$(nproc)" --target aom
+          OUT=third_party/aom-android/arm64-v8a
+          mkdir -p "$OUT/lib" "$OUT/include/aom"
+          cp /tmp/aom-build/libaom.a "$OUT/lib/"
+          cp /tmp/aom/aom/*.h "$OUT/include/aom/"
+          ls -la "$OUT/lib"
+      # AEIC HD photos: mikecarper/AEIC's ncnn codec program, shipped in
+      # jniLibs (tool/build_aeic_hd_android.sh explains why it is a .so).
+      - name: Cache AEIC HD codec (Android)
+        id: aeichdcache
+        uses: actions/cache@v4
+        with:
+          path: third_party/aeic-hd-android
+          key: aeic-hd-android-${{ hashFiles('tool/build_aeic_hd_android.sh') }}
+      - name: Build AEIC HD codec for Android
+        if: steps.aeichdcache.outputs.cache-hit != 'true'
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          # `yes` fails with a broken pipe when sdkmanager exits without reading
+          # all of it (the runner already has this NDK), and pipefail would turn
+          # that into a failed step. Only sdkmanager's own status counts.
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
+          bash tool/build_aeic_hd_android.sh "$ANDROID_HOME/ndk/29.0.14206865" third_party/aeic-hd-android/arm64-v8a
+      - name: Add AEIC HD codec to jniLibs
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          cp third_party/aeic-hd-android/arm64-v8a/libaeic_codec_exec.so android/app/src/main/jniLibs/arm64-v8a/
+      - run: flutter pub get --enforce-lockfile
+      # One test key for every run, so a newer test APK installs over an older.
+      - name: Cache the test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: test-apk-debug-keystore-1
+      - name: Create the test signing key
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build the APK
+        run: |
+          set -euo pipefail
+          upstream=$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml)
+          flutter build apk --release --no-pub --target-platform android-arm64 \
+            --build-name="${upstream}-mecptest" --build-number=$((9000 + GITHUB_RUN_NUMBER))
+          mv build/app/outputs/flutter-apk/app-release.apk meshcore-open-tak-mecp-test.apk
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/aapt2" dump badging meshcore-open-tak-mecp-test.apk | grep -E "^package|application-label:|native-code"
+          "$bt/apksigner" verify --print-certs meshcore-open-tak-mecp-test.apk
+          sha256sum meshcore-open-tak-mecp-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meshcore-open-tak-mecp-test
+          path: meshcore-open-tak-mecp-test.apk
+          retention-days: 30
