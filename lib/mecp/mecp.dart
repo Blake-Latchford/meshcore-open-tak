@@ -82,14 +82,14 @@ class MecpMessage {
       'MECP/$severityLevel/${([...codes]..sort()).join(' ')}',
       ?appDesignator,
       if (_gpsDigits != null)
-        '${_canonicalCoordinate(_gpsDigits.$1)},'
-            '${_canonicalCoordinate(_gpsDigits.$2)}',
+        '${mecpCanonicalCoordinate(_gpsDigits.$1)},'
+            '${mecpCanonicalCoordinate(_gpsDigits.$2)}',
       if (timestamp != null) '@${timestamp!.replaceAll(':', '')}',
       if (language != null) '@$language',
       if (callsign != null) '~$callsign',
       if (reference != null) '#$reference',
       if (pax != null) '${pax}pax',
-      if (durationMinutes != null) _canonicalDuration(durationMinutes!),
+      if (durationMinutes != null) mecpCanonicalDuration(durationMinutes!),
       if (freetext.isNotEmpty) freetext,
     ];
     return parts.join(' ');
@@ -485,7 +485,8 @@ MecpMessage? _decode(String input) {
   );
 }
 
-String _canonicalDuration(int minutes) {
+/// §6.6: a duration as `45min`, `2h`, `1h30min` or `2d`.
+String mecpCanonicalDuration(int minutes) {
   if (minutes % 1440 == 0) return '${minutes ~/ 1440}d';
   if (minutes % 60 == 0) return '${minutes ~/ 60}h';
   if (minutes > 60) return '${minutes ~/ 60}h${minutes % 60}min';
@@ -495,7 +496,7 @@ String _canonicalDuration(int minutes) {
 /// §6.6: a coordinate as written, rounded to 6 fractional digits half away
 /// from zero; no `+`, no leading zeros, no trailing fractional zeros (one
 /// kept), no `-` on a value that rounds to zero.
-String _canonicalCoordinate(String digits) {
+String mecpCanonicalCoordinate(String digits) {
   var s = digits;
   var negative = false;
   if (s.startsWith('+')) s = s.substring(1);

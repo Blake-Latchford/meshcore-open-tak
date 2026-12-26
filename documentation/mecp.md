@@ -37,6 +37,18 @@ Received MECP goes to TAK in English (`lib/mecp/mecp_cot.dart`):
 - **TAK gateway** (server or multicast, while it publishes): a marker in the severity's colour where the message has a position (stale after 24 hours), and a GeoChat line from the sender, "[#channel] MECP MAYDAY · Injury, Severe bleeding · 2 pax · 39.73920, -104.99030 · …", when GeoChat is on.
 - **ATAK plugin** (app mode): the same marker and GeoChat line, put on ATAK's map, and a toast for a MAYDAY. The app sends them as `cotEvent` (bridge message 113); plugins from before it ignore it.
 
+## Sending: compose a message
+
+**MECP message** in a channel's or direct chat's ⊕ menu opens a form (`lib/screens/mecp_compose_screen.dart`):
+
+- **Severity** and **Codes**: pick a severity (none is preset) and at least one code. Codes are listed by category, in the app's language where MECP has a pack; the search takes a word or a code. B01 isn't offered: it says an automatic beacon is running.
+- **Details**, all optional: drill (adds D01), your position (off until you switch it on; the phone's GPS or ATAK's position, else the one set on the radio, with a warning that it may be out of date), number of people, ETA in minutes (with code R03), callsign (filled in from Team), a reference tag and a note.
+- **Preview** decodes the line as others will see it. The line itself and its size stay at the bottom of the page. Over the limit (the chat's, at most MECP's 200 bytes) Send is off; nothing is cut.
+
+**Send** sends it right away. A MAYDAY that isn't marked as a drill with D01 asks first, and says so when your position isn't in it or is the radio's. If the radio is disconnected the form stays open as it was.
+
+An MECP line, composed, typed or from an SOS, is never compressed with SMAZ, so any MECP client can read it. The form's line also goes out without Cyr2Lat or translation, and never as a reply. In an OTP chat it is encrypted like any other message.
+
 ## Sending: SOS as MECP
 
 **Also send an SOS as MECP on** (Team → Go live, off by default): pick a public or regional channel, and an SOS also goes out there once as an MECP MAYDAY anyone can read in any MECP client, `MECP/0/C01 P05 <lat>,<lon> ~<callsign> <note>` (send rescue, at GPS coordinates; without a fix just C01). Cancelling the SOS sends the all-clear there, `MECP/3/R07 ~<callsign>`. The callsign keeps letters, digits and `/`, at most 12; the line fits the channel's limit (MECP's is 200 bytes). Other team alerts (in contact, ring the bell, geofence) stay in the team (`lib/mecp/mecp_compose.dart`).
