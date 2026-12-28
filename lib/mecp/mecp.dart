@@ -61,8 +61,8 @@ class MecpMessage {
 
   MecpSeverity get severity => MecpSeverity.values[severityLevel];
 
-  /// A drill or test (D01): not a real emergency, whatever the severity.
-  bool get isDrill => codes.contains('D01');
+  /// A drill (D01) or test (D02): not a real emergency, whatever the severity.
+  bool get isDrill => codes.contains('D01') || codes.contains('D02');
 
   /// Every decoded convention value, keyed as in the conformance vectors.
   Map<String, Object> get values => {

@@ -126,6 +126,17 @@ void main() {
     expect(sent, ['MECP/0/D01 M01 39.7392,-104.9903 ~W0ABC']);
   });
 
+  testWidgets('a MAYDAY marked only as a test (D02) still asks', (
+    tester,
+  ) async {
+    await open(tester);
+    await pick(tester, 'MAYDAY', 'D02');
+    await tester.tap(sendButton());
+    await tester.pumpAndSettle();
+    expect(find.text('Send a real MAYDAY?'), findsOneWidget);
+    expect(sent, isEmpty);
+  });
+
   testWidgets('too long: cannot be sent', (tester) async {
     await open(tester, maxBytes: 40);
     await pick(tester, 'SAFETY', 'T01');

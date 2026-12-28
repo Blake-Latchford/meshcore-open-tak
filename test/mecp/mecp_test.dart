@@ -53,6 +53,8 @@ void main() {
       )!.isDrill,
       isTrue,
     );
+    expect(MecpMessage.tryParse('MECP/0/D02 M01')!.isDrill, isTrue);
+    expect(MecpMessage.tryParse('MECP/0/D03 M01')!.isDrill, isFalse);
     expect(MecpMessage.tryParse('hello MECP/0/M01'), isNull);
   });
 

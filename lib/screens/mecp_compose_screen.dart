@@ -190,7 +190,9 @@ class _MecpComposeScreenState extends State<MecpComposeScreen> {
   }
 
   Future<void> _send(String line, MecpMessage message) async {
-    if (message.severity == MecpSeverity.mayday && !message.isDrill) {
+    // Not isDrill: apps that don't know D02 as a test sound a real alarm.
+    if (message.severity == MecpSeverity.mayday &&
+        !message.codes.contains('D01')) {
       final confirmed = await _confirmMayday(message);
       if (!confirmed || !mounted) return;
     }

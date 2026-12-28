@@ -13,7 +13,7 @@ That one is MAYDAY: injury and severe bleeding, two people, at 39.7392, -104.990
 
 A channel or direct message that is an MECP line shows decoded in its bubble (`lib/widgets/mecp_card.dart`):
 
-- **Severity** as a coloured tag: MAYDAY (red), URGENT (orange), SAFETY (amber), ROUTINE (blue). A message with code D01 also carries a **DRILL** tag.
+- **Severity** as a coloured tag: MAYDAY (red), URGENT (orange), SAFETY (amber), ROUTINE (blue). A message with code D01 (drill) or D02 (test) also carries a **DRILL** tag.
 - **Each code** in plain language, in the app's language when MECP has a pack for it (21 languages; others show English), with the code beside it. A code the pack doesn't know shows "Unknown code".
 - **What the freetext carries**: people (`2pax`), position (tap it for the map), time (`@0630`, in the sender's local time: the message has no time zone), ETA (with code R03), callsign (`~OE7ABC`), reference (`#basecamp`), app designator (with a Private Use `U` code), and the language hint.
 - **The rest of the freetext** as written.
@@ -22,7 +22,7 @@ Decoding follows MECP v1.6.1 (`lib/mecp/mecp.dart`, a port of the reference deco
 
 ## MAYDAY alerts
 
-**MECP MAYDAY alerts** (App Settings → Notifications, on by default): an MECP MAYDAY in a channel or direct message alerts like a team SOS, at alarm importance, with the codes, people and position in the notification. It alerts even in a channel set to Mentions only, but not in a muted channel, and not for a drill (D01). A sender's MAYDAY alerts at most once a minute.
+**MECP MAYDAY alerts** (App Settings → Notifications, on by default): an MECP MAYDAY in a channel or direct message alerts like a team SOS, at alarm importance, with the codes, people and position in the notification. It alerts even in a channel set to Mentions only, but not in a muted channel, and not for a drill (D01) or test (D02). A sender's MAYDAY alerts at most once a minute.
 
 **Cover the screen** (under it, off by default): a MAYDAY that alerts also sounds the full-screen alarm a team SOS uses, with the decoded message, **Acknowledge and track (Bloodhound)** when it has a position, and **Acknowledge**.
 
@@ -45,7 +45,7 @@ Received MECP goes to TAK in English (`lib/mecp/mecp_cot.dart`):
 - **Details**, all optional: drill (adds D01), your position (off until you switch it on; the phone's GPS or ATAK's position, else the one set on the radio, with a warning that it may be out of date), number of people, ETA in minutes (with code R03), callsign (filled in from Team), a reference tag and a note.
 - **Preview** decodes the line as others will see it. The line itself and its size stay at the bottom of the page. Over the limit (the chat's, at most MECP's 200 bytes) Send is off; nothing is cut.
 
-**Send** sends it right away. A MAYDAY that isn't marked as a drill with D01 asks first, and says so when your position isn't in it or is the radio's. If the radio is disconnected the form stays open as it was.
+**Send** sends it right away. A MAYDAY that isn't marked as a drill with D01 asks first (one with only D02 too, since some apps sound a real alarm for it), and says so when your position isn't in it or is the radio's. If the radio is disconnected the form stays open as it was.
 
 An MECP line, composed, typed or from an SOS, is never compressed with SMAZ, so any MECP client can read it. The form's line also goes out without Cyr2Lat or translation, and never as a reply. In an OTP chat it is encrypted like any other message.
 
