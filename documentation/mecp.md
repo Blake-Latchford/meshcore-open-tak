@@ -18,7 +18,7 @@ A channel or direct message that is an MECP line shows decoded in its bubble (`l
 - **What the freetext carries**: people (`2pax`), position (tap it for the map), time (`@0630`, in the sender's local time: the message has no time zone), ETA (with code R03), callsign (`~OE7ABC`), reference (`#basecamp`), app designator (with a Private Use `U` code), and the language hint.
 - **The rest of the freetext** as written.
 
-Decoding follows MECP v1.5.0 (`lib/mecp/mecp.dart`, a port of the reference decoder) and passes the spec's 143 conformance vectors (`test/mecp/`).
+Decoding follows MECP v1.6.1 (`lib/mecp/mecp.dart`, a port of the reference decoder) and passes the spec's 167 conformance vectors (`test/mecp/`). Extra, trailing or no-break spaces around the codes don't matter, so a MAYDAY typed with a stray space still alerts.
 
 ## MAYDAY alerts
 
@@ -43,4 +43,4 @@ Received MECP goes to TAK in English (`lib/mecp/mecp_cot.dart`):
 
 ## Credits
 
-The protocol and reference decoder are CC0. The language packs in `assets/mecp/` are from the MECP project, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (MECP v1.5.0, mecp-org/MECP `75a8e3d`).
+The protocol and reference decoder are CC0. The language packs in `assets/mecp/` are from the MECP project, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (MECP v1.6.1, mecp-org/MECP `8aebc50`).

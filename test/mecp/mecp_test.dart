@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/mecp/mecp.dart';
 
-/// MECP v1.5.0's conformance vectors (freetext/tests.json in
+/// MECP v1.6.1's conformance vectors (freetext/tests.json in
 /// https://github.com/mecp-org/MECP, CC0): what each input decodes to, the
 /// freetext left over, and its canonical form.
 void main() {
@@ -12,7 +12,7 @@ void main() {
       (jsonDecode(File('test/mecp/tests.json').readAsStringSync()) as List)
           .cast<Map<String, dynamic>>();
 
-  test('the vectors are there', () => expect(cases, hasLength(143)));
+  test('the vectors are there', () => expect(cases, hasLength(167)));
 
   for (final c in cases) {
     final title = c['title'] as String;
@@ -54,6 +54,22 @@ void main() {
       isTrue,
     );
     expect(MecpMessage.tryParse('hello MECP/0/M01'), isNull);
+  });
+
+  test('stray spaces do not hide a MAYDAY or its codes', () {
+    for (final line in [
+      'MECP/0/M01 B01 help',
+      'MECP/0/M01  B01  help',
+      'MECP/0/M01\u00A0B01 help ',
+      'MECP/0/M01 B01\t help\u3000\n',
+    ]) {
+      final m = MecpMessage.tryParse(line);
+      expect(m?.severity, MecpSeverity.mayday, reason: line);
+      expect(m?.codes, ['M01', 'B01'], reason: line);
+      expect(m?.freetext, 'help', reason: line);
+    }
+    expect(MecpMessage.tryParse('MECP/0/M01help'), isNull);
+    expect(MecpMessage.tryParse('MECP/0/M01\uFEFFB01'), isNull);
   });
 }
 

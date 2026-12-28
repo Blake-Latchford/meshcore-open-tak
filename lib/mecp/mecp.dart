@@ -1,7 +1,8 @@
-// MECP (Mesh Emergency Communication Protocol) v1.5.0 decoder.
+// MECP (Mesh Emergency Communication Protocol) v1.6.1 decoder.
 //
-// A port of the reference decoder in the MECP repository
-// (scripts/check-freetext.mjs, CC0): https://github.com/mecp-org/MECP
+// A port of the v1.5.0 reference decoder in the MECP repository
+// (scripts/check-freetext.mjs, CC0), updated from the v1.6.1 SPEC.md:
+// https://github.com/mecp-org/MECP
 // Checked against its conformance vectors (test/mecp/mecp_test.dart).
 
 /// The severity levels, 0 (MAYDAY) to 3 (ROUTINE).
@@ -114,11 +115,12 @@ const String _b =
     '\\uFF01\\uFF08\\uFF09\\uFF0C\\uFF0E\\uFF1A\\uFF1B\\uFF1F]';
 final RegExp _bOne = RegExp('^$_b\$');
 
-final RegExp _messageRe = RegExp(
-  '^MECP/([0-3])/([A-Z][0-9]{2}(?: [A-Z][0-9]{2})*)'
-  '(?: ([^ \\t\\n\\f\\r\\u0085\\u2028\\u2029]'
-  '(?:[^\\n\\f\\r\\u0085\\u2028\\u2029]*[^ \\t\\n\\f\\r\\u0085\\u2028\\u2029])?))?\$',
-);
+/// §6.6: the whitespace that separates codes and freetext. Not U+FEFF.
+const String _ws = '[\\t \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000]';
+final RegExp _wsRun = RegExp('$_ws+');
+final RegExp _lineBreak = RegExp('[\\n\\f\\r\\u0085\\u2028\\u2029]');
+final RegExp _headRe = RegExp('MECP/([0-3])/([A-Z][0-9]{2})');
+final RegExp _nextCodeRe = RegExp('$_ws+([A-Z][0-9]{2})(?=$_ws|\$)');
 
 String _stripLineEnding(String s) {
   if (s.endsWith('\r\n')) return s.substring(0, s.length - 2);
@@ -297,12 +299,41 @@ int _minutes(String kind, List<String?> g) {
   };
 }
 
+/// §6.1: the severity, codes and freetext of [input], or null if it isn't an
+/// MECP message. Any run of whitespace separates, and trailing whitespace is
+/// dropped, so a MAYDAY typed with a stray space still counts. Reads code by
+/// code: one pattern for the whole line could overflow on a very long one.
+(int, List<String>, String)? _envelope(String input) {
+  var line = _stripLineEnding(input);
+  if (line.contains(_lineBreak)) return null;
+  var end = line.length;
+  while (end > 0 && _wsRun.matchAsPrefix(line, end - 1) != null) {
+    end--;
+  }
+  line = line.substring(0, end);
+  final head = _headRe.matchAsPrefix(line);
+  if (head == null) return null;
+  final codes = [head[2]!];
+  var at = head.end;
+  for (
+    var next = _nextCodeRe.matchAsPrefix(line, at);
+    next != null;
+    next = _nextCodeRe.matchAsPrefix(line, at)
+  ) {
+    codes.add(next[1]!);
+    at = next.end;
+  }
+  final severity = int.parse(head[1]!);
+  if (at == line.length) return (severity, codes, '');
+  final gap = _wsRun.matchAsPrefix(line, at);
+  if (gap == null) return null;
+  return (severity, codes, line.substring(gap.end));
+}
+
 MecpMessage? _decode(String input) {
-  final env = _messageRe.firstMatch(_stripLineEnding(input));
+  final env = _envelope(input);
   if (env == null) return null;
-  final severity = int.parse(env[1]!);
-  final codes = env[2]!.split(' ');
-  final t = env[3] ?? '';
+  final (severity, codes, t) = env;
   final claimed = <int>{};
   void claim(_Found f) {
     for (var i = f.lo; i < f.hi; i++) {
@@ -434,10 +465,7 @@ MecpMessage? _decode(String input) {
   }
   final freetext = rest
       .toString()
-      .replaceAll(
-        RegExp('[\\t \\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000]+'),
-        ' ',
-      )
+      .replaceAll(_wsRun, ' ')
       .replaceAll(RegExp(r'^ | $'), '');
 
   return MecpMessage._(
