@@ -28,6 +28,14 @@ String _fitBytes(String s, int maxBytes) {
   return String.fromCharCodes(runes);
 }
 
+/// [text] as one line for the wire (§6.1): control characters, line breaks
+/// and Unicode spaces become single spaces. A byte-order mark, which must
+/// not be sent, is dropped, never turned into a space.
+String _oneLine(String text) => text
+    .replaceAll('\uFEFF', '')
+    .replaceAll(RegExp(r'[\s\x00-\x1F\x7F\u0085]+'), ' ')
+    .trim();
+
 /// A team SOS as an MECP MAYDAY: C01 (send rescue), P05 (at GPS
 /// coordinates) with the position when there is one, the callsign, and
 /// [note]. At most [maxBytes] (MECP's limit is 200; a channel may allow
@@ -47,7 +55,7 @@ String mecpSosLine({
     if (call != null) '~$call',
   ].join(' ');
   final limit = maxBytes > 200 ? 200 : maxBytes;
-  final text = note.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final text = _oneLine(note);
   if (text.isEmpty) return head;
   final room = limit - utf8.encode(head).length - 1;
   if (room <= 0) return head;
