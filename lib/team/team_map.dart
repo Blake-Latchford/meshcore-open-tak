@@ -11,7 +11,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
-import '../mecp/mecp.dart';
 import '../mecp/mecp_feed.dart';
 import '../vox/image_message_bubble.dart' show voxRgbToUiImage;
 import '../vox/voice_message_bubble.dart';
@@ -916,9 +915,7 @@ class TeamMapLayer extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                e.message.severity == MecpSeverity.mayday
-                    ? Icons.sos
-                    : Icons.campaign,
+                e.message.severity == 0 ? Icons.sos : Icons.campaign,
                 size: 14,
                 color: fg,
               ),

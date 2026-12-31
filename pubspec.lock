@@ -1075,6 +1075,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.2960.0"
+  mecp:
+    dependency: "direct main"
+    description:
+      name: mecp
+      sha256: "7d0ef50d9408be3c24a5b21a71c53c921afd64d6701341e9317c29794fbcf3b0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   meta:
     dependency: transitive
     description:

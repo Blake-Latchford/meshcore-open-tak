@@ -22,7 +22,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../mecp/mecp.dart';
 import '../../mecp/mecp_codebook.dart';
 import '../../mecp/mecp_cot.dart';
 import '../../mecp/mecp_feed.dart';
@@ -69,8 +68,7 @@ class AtakPluginBridge {
       await _invoke('cotEvent', {
         'xml': events[i],
         // One toast per MAYDAY, with the first event.
-        if (i == 0 && e.message.severity == MecpSeverity.mayday)
-          'toast': mecpPlainText(e, book),
+        if (i == 0 && e.message.severity == 0) 'toast': mecpPlainText(e, book),
       });
     }
   }
