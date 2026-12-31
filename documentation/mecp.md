@@ -43,4 +43,4 @@ Received MECP goes to TAK in English (`lib/mecp/mecp_cot.dart`):
 
 ## Credits
 
-The protocol and reference decoder are CC0. The language packs in `assets/mecp/` are from the MECP project, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (MECP v1.5.0, mecp-org/MECP `75a8e3d`).
+The protocol and reference decoder are CC0. The language packs in `assets/mecp/` are from the MECP project, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (MECP v1.6.1, mecp-org/MECP `8aebc50`).

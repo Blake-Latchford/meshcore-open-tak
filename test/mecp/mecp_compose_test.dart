@@ -54,4 +54,11 @@ void main() {
     expect(m.codes, ['R07']);
     expect(m.callsign, 'JADE');
   });
+
+  test('an SOS note never carries a byte-order mark or line break', () {
+    expect(
+      mecpSosLine(callsign: 'W0ABC', note: '\uFEFFstuck\u2028here'),
+      'MECP/0/C01 ~W0ABC stuck here',
+    );
+  });
 }
