@@ -17,7 +17,7 @@ void main() {
       'MECP/0/C01 P05 47.60620,-122.33210 ~JADET1000 twisted ankle on the trail',
     );
     final m = mecp.Message.tryParse(line)!;
-    expect(m.severity, 0);
+    expect(m.severity, mecp.Severity.mayday);
     expect(m.codes, ['C01', 'P05']);
     expect(m.gps!.lat, 47.6062);
     expect(m.gps!.lon, -122.3321);
@@ -50,7 +50,7 @@ void main() {
 
   test('the all-clear', () {
     final m = mecp.Message.tryParse(mecpAllClearLine(callsign: 'Jade'))!;
-    expect(m.severity, 3);
+    expect(m.severity, mecp.Severity.routine);
     expect(m.codes, ['R07']);
     expect(m.callsign, 'JADE');
   });

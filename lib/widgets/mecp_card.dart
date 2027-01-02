@@ -12,11 +12,11 @@ import '../theme/mesh_theme.dart';
 
 /// The colours of an MECP severity (§6.1: red, orange, amber, blue), with a
 /// text colour that reads on each in light and dark themes.
-(Color, Color) mecpSeverityColors(int severity) => switch (severity) {
-  0 => (const Color(0xFFC62828), Colors.white),
-  1 => (const Color(0xFFEF6C00), Colors.white),
-  2 => (const Color(0xFFFFB300), Colors.black),
-  _ => (const Color(0xFF1565C0), Colors.white),
+(Color, Color) mecpSeverityColors(mecp.Severity severity) => switch (severity) {
+  mecp.Severity.mayday => (const Color(0xFFC62828), Colors.white),
+  mecp.Severity.urgent => (const Color(0xFFEF6C00), Colors.white),
+  mecp.Severity.safety => (const Color(0xFFFFB300), Colors.black),
+  mecp.Severity.routine => (const Color(0xFF1565C0), Colors.white),
 };
 
 /// A decoded MECP message: its severity, what each code means, the values
@@ -115,7 +115,7 @@ class MecpCard extends StatelessWidget {
           spacing: 6,
           runSpacing: 4,
           children: [
-            chip(book.severityName(m.severity), bg, fg),
+            chip(book.severityName(m.severity.digit), bg, fg),
             if (m.isDrill)
               chip(l10n.mecp_drill, Colors.blueGrey.shade700, Colors.white),
           ],
@@ -146,7 +146,7 @@ class MecpCard extends StatelessWidget {
                 builder: (_) => CoordinateMapScreen(
                   latitude: pos.lat,
                   longitude: pos.lon,
-                  label: book.severityName(m.severity),
+                  label: book.severityName(m.severity.digit),
                 ),
               ),
             ),

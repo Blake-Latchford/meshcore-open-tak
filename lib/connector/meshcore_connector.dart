@@ -13101,7 +13101,7 @@ class MeshCoreConnector extends ChangeNotifier {
       return false;
     }
     final m = mecp.Message.tryParse(text);
-    if (m == null || m.severity != 0 || m.isDrill) {
+    if (m == null || m.severity != mecp.Severity.mayday || m.isDrill) {
       return false;
     }
     final now = DateTime.now();

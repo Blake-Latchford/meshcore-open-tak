@@ -1079,10 +1079,10 @@ packages:
     dependency: "direct main"
     description:
       name: mecp
-      sha256: "7d0ef50d9408be3c24a5b21a71c53c921afd64d6701341e9317c29794fbcf3b0"
+      sha256: "6d505027ebc4210205e1ba79fa8b1867c9c303e4ce72b4488821d0d7543c1cdc"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.2.0"
   meta:
     dependency: transitive
     description:

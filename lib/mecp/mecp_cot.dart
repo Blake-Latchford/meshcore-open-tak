@@ -14,8 +14,8 @@ import 'mecp_feed.dart';
 String mecpPlainText(MecpEvent e, MecpCodebook? book) {
   final m = e.message;
   final sev =
-      book?.severityName(m.severity) ??
-      const ['MAYDAY', 'URGENT', 'SAFETY', 'ROUTINE'][m.severity];
+      book?.severityName(m.severity.digit) ??
+      const ['MAYDAY', 'URGENT', 'SAFETY', 'ROUTINE'][m.severity.digit];
   final pos = m.gps;
   return [
     'MECP $sev${m.isDrill ? ' (drill)' : ''}',
@@ -52,8 +52,8 @@ List<String> mecpCot(MecpEvent e, {MecpCodebook? book, bool geoChat = true}) {
   final pos = e.position;
   final (color, _) = mecpSeverityColors(e.message.severity);
   final sev =
-      book?.severityName(e.message.severity) ??
-      const ['MAYDAY', 'URGENT', 'SAFETY', 'ROUTINE'][e.message.severity];
+      book?.severityName(e.message.severity.digit) ??
+      const ['MAYDAY', 'URGENT', 'SAFETY', 'ROUTINE'][e.message.severity.digit];
   return [
     if (pos != null)
       cotEvent(
